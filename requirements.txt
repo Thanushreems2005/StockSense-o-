@@ -1,0 +1,3 @@
+# Only third-party package the code and tests import today.
+# Everything else (hashlib, json, re, datetime, decimal, ...) is Python standard library.
+pytest>=8.0
