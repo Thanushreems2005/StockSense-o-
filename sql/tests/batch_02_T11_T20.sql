@@ -71,7 +71,7 @@ BEGIN
             (test_store_id, 'test_b2_v1', 1,
              '2024-01-15', '2024-02-15');
 
-        RAISE NOTICE 'T-11 FAIL: overlapping membership was accepted';
+        RAISE EXCEPTION 'T-11 FAIL: overlapping membership was accepted';
     EXCEPTION
         WHEN exclusion_violation THEN
             RAISE NOTICE 'T-11 PASS: overlapping membership rejected';
@@ -92,7 +92,7 @@ BEGIN
             (test_store_id, 'test_b2_v1', 1,
              '2024-04-01', NULL);
 
-        RAISE NOTICE 'T-11 FAIL: second open-ended membership accepted';
+        RAISE EXCEPTION 'T-11 FAIL: second open-ended membership accepted';
     EXCEPTION
         WHEN exclusion_violation THEN
             RAISE NOTICE 'T-11 PASS: second open-ended membership rejected';
@@ -138,7 +138,7 @@ BEGIN
              'FLAG_ONLY', 'test', 'tester', 'reported',
              '2024-02-01');
 
-        RAISE NOTICE 'T-12 FAIL: duplicate status ID accepted';
+        RAISE EXCEPTION 'T-12 FAIL: duplicate status ID accepted';
     EXCEPTION
         WHEN unique_violation THEN
             RAISE NOTICE 'T-12 PASS: duplicate status ID rejected';
@@ -160,7 +160,7 @@ BEGIN
             (-999999, 'FLOOD', 'FULL', 'FLAG_ONLY',
              'test', 'tester', 'reported', '2024-01-01');
 
-        RAISE NOTICE 'T-13 FAIL: missing store accepted';
+        RAISE EXCEPTION 'T-13 FAIL: missing store accepted';
     EXCEPTION
         WHEN foreign_key_violation THEN
             RAISE NOTICE 'T-13 PASS: missing store rejected';
@@ -212,7 +212,7 @@ BEGIN
             FROM public.stores
             WHERE store_code = 'TEST_B2_B';
 
-            RAISE NOTICE 'T-14 FAIL: invalid date range accepted';
+            RAISE EXCEPTION 'T-14 FAIL: invalid date range accepted';
         EXCEPTION
             WHEN check_violation THEN
                 RAISE NOTICE 'T-14 PASS: invalid date range rejected';
@@ -264,7 +264,7 @@ BEGIN
         FROM public.stores
         WHERE store_code = 'TEST_B2_A';
 
-        RAISE NOTICE 'T-15 FAIL: duplicate status event accepted';
+        RAISE EXCEPTION 'T-15 FAIL: duplicate status event accepted';
     EXCEPTION
         WHEN unique_violation THEN
             RAISE NOTICE 'T-15 PASS: duplicate status event rejected';
@@ -305,7 +305,7 @@ BEGIN
             RAISE NOTICE 'T-16 CHECK: event_type % accepted', invalid_value;
         EXCEPTION
             WHEN check_violation THEN
-                RAISE NOTICE 'T-16 FAIL: valid event_type % rejected', invalid_value;
+                RAISE EXCEPTION 'T-16 FAIL: valid event_type % rejected', invalid_value;
         END;
     END LOOP;
 
@@ -318,7 +318,7 @@ BEGIN
             (test_store_id, 'FIRE', 'FULL', 'FLAG_ONLY',
              'test', 'tester', 'reported', '2024-09-02', 'Test');
 
-        RAISE NOTICE 'T-16 FAIL: invalid event_type accepted';
+        RAISE EXCEPTION 'T-16 FAIL: invalid event_type accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-16 PASS: invalid event_type rejected';
@@ -333,7 +333,7 @@ BEGIN
             (test_store_id, 'FLOOD', 'HALF', 'FLAG_ONLY',
              'test', 'tester', 'reported', '2024-09-03');
 
-        RAISE NOTICE 'T-16 FAIL: invalid scope accepted';
+        RAISE EXCEPTION 'T-16 FAIL: invalid scope accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-16 PASS: invalid scope rejected';
@@ -348,7 +348,7 @@ BEGIN
             (test_store_id, 'FLOOD', 'FULL', 'DELETE',
              'test', 'tester', 'reported', '2024-09-04');
 
-        RAISE NOTICE 'T-16 FAIL: invalid treatment accepted';
+        RAISE EXCEPTION 'T-16 FAIL: invalid treatment accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-16 PASS: invalid treatment rejected';
@@ -363,7 +363,7 @@ BEGIN
             (test_store_id, 'FLOOD', 'FULL', 'FLAG_ONLY',
              'test', 'tester', 'maybe', '2024-09-05');
 
-        RAISE NOTICE 'T-16 FAIL: invalid verification status accepted';
+        RAISE EXCEPTION 'T-16 FAIL: invalid verification status accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-16 PASS: invalid verification status rejected';
@@ -411,7 +411,7 @@ BEGIN
              'test', 'tester', 'reported',
              '2024-10-12', '2024-10-20');
 
-        RAISE NOTICE 'T-17 FAIL: unverified EXCLUDE accepted';
+        RAISE EXCEPTION 'T-17 FAIL: unverified EXCLUDE accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-17 PASS: unverified EXCLUDE rejected';
@@ -426,7 +426,7 @@ BEGIN
              'test', 'tester', 'rejected',
              '2024-10-21', '2024-10-25');
 
-        RAISE NOTICE 'T-17 FAIL: rejected ADJUST accepted';
+        RAISE EXCEPTION 'T-17 FAIL: rejected ADJUST accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-17 PASS: rejected ADJUST rejected';
@@ -458,7 +458,7 @@ BEGIN
             (test_store_id, 'FLOOD', 'FULL', 'EXCLUDE',
              'test', 'tester', 'verified', '2024-11-01');
 
-        RAISE NOTICE 'T-18 FAIL: open-ended EXCLUDE accepted';
+        RAISE EXCEPTION 'T-18 FAIL: open-ended EXCLUDE accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-18 PASS: open-ended EXCLUDE rejected';
@@ -472,7 +472,7 @@ BEGIN
             (test_store_id, 'FLOOD', 'FULL', 'ADJUST',
              'test', 'tester', 'verified', '2024-11-02');
 
-        RAISE NOTICE 'T-18 FAIL: open-ended ADJUST accepted';
+        RAISE EXCEPTION 'T-18 FAIL: open-ended ADJUST accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-18 PASS: open-ended ADJUST rejected';
@@ -549,7 +549,7 @@ BEGIN
             (test_store_id, 'OTHER', 'FULL', 'FLAG_ONLY',
              'test', 'tester', 'reported', '2025-01-03', NULL);
 
-        RAISE NOTICE 'T-20 FAIL: OTHER with NULL notes accepted';
+        RAISE EXCEPTION 'T-20 FAIL: OTHER with NULL notes accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-20 PASS: OTHER with NULL notes rejected';
@@ -563,7 +563,7 @@ BEGIN
             (test_store_id, 'OTHER', 'FULL', 'FLAG_ONLY',
              'test', 'tester', 'reported', '2025-01-04', '   ');
 
-        RAISE NOTICE 'T-20 FAIL: OTHER with blank notes accepted';
+        RAISE EXCEPTION 'T-20 FAIL: OTHER with blank notes accepted';
     EXCEPTION
         WHEN check_violation THEN
             RAISE NOTICE 'T-20 PASS: OTHER with blank notes rejected';
