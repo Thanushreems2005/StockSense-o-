@@ -63,6 +63,17 @@ CREATE TABLE public.store_status_history (
             scope IN ('FULL', 'PARTIAL')
         ),
 
+    -- Folded in from stage_1_schema_update_01.sql:
+    -- affected_share is empty, or greater than 0 and at most 1.
+    CONSTRAINT chk_status_affected_share
+        CHECK (
+            affected_share IS NULL
+            OR (
+                affected_share > 0
+                AND affected_share <= 1
+            )
+        ),
+
     CONSTRAINT chk_status_treatment
         CHECK (
             treatment IN (

@@ -5,19 +5,19 @@ An explainable, pre-season, one-shot stock allocation system for a
 (recipe) it recommends a quantity and explains the recommendation with
 flags and reason codes.
 
-Final-year project. The design is frozen (v7 Final); see `MY_Files/`.
+Startup project. The design is frozen (v7 Final); see `MY_Files/`.
 
 ## Status
 
-Stage 1 (database foundation) is built but not finished. See the
-project handoff guide for the open fixes. Next: make the database
-rebuildable from the SQL files (Phase A, step 2).
+Stage 1 is built; the SQL files now rebuild the database from
+scratch.
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `sql/` | Stage 1 table definitions (8 tables), plain `.sql` files |
+| `sql/` | Stage 1 table definitions (8 tables), numbered 001 to 008 in run order |
+| `rebuild.ps1` | Rebuilds the database from scratch and runs the SQL tests |
 | `sql/tests/` | SQL tests T-01 to T-38 (database rules), batches 01 to 05 |
 | `src/recipe_hash.py` | Builds the recipe hash (contract version 1) |
 | `src/loader_validation.py` | Loader checks L-01 to L-21 (data-quality rules run in Python) |
@@ -42,9 +42,9 @@ Expected: all 153 tests pass.
 
 ## Rebuild the database
 
-Not yet automated. A numbered set of SQL files and a rebuild script
-are the next step (Phase A, step 2). Until then the SQL files do not
-fully recreate the database.
+Run `.\rebuild.ps1` from the project root. It asks you to type the
+database name, then the password. It runs `sql\001_*.sql` to `008_*.sql`,
+then every file in `sql\tests\`, and stops at the first failure. Use `-ShowOutput` to show full output.
 
 ## Conventions
 

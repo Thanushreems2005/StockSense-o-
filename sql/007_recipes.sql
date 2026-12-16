@@ -14,5 +14,10 @@ CREATE TABLE public.recipes (
         REFERENCES public.categories (taxonomy_version, category_id),
 
     CONSTRAINT uq_recipes_hash_version
-        UNIQUE (attribute_hash, taxonomy_version)
+        UNIQUE (attribute_hash, taxonomy_version),
+
+    -- Hash must be exactly 64 lowercase hexadecimal characters.
+    -- Same name and rule as the CHECK added by hand to the live database.
+    CONSTRAINT chk_recipes_attribute_hash_format
+        CHECK (attribute_hash ~ '^[0-9a-f]{64}$')
 );
