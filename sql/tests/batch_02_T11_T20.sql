@@ -55,9 +55,12 @@ INSERT INTO public.store_cluster_memberships
 SELECT store_id, 'test_b2_v2', 1, '2024-01-15', '2024-02-15'
 FROM public.stores WHERE store_code = 'TEST_B2_A';
 
+DO $$ BEGIN RAISE NOTICE 'T-11 PASS: adjacent ranges and cross-version overlap accepted'; END $$;
+
 DO $$
 DECLARE
     test_store_id INTEGER;
+    v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
     FROM public.stores
@@ -74,7 +77,11 @@ BEGIN
         RAISE EXCEPTION 'T-11 FAIL: overlapping membership was accepted';
     EXCEPTION
         WHEN exclusion_violation THEN
-            RAISE NOTICE 'T-11 PASS: overlapping membership rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'ex_memberships_no_overlap' THEN
+                RAISE EXCEPTION 'T-11 FAIL: expected ex_memberships_no_overlap but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-11 PASS: overlapping membership rejected (ex_memberships_no_overlap)';
     END;
 
     BEGIN
@@ -95,7 +102,11 @@ BEGIN
         RAISE EXCEPTION 'T-11 FAIL: second open-ended membership accepted';
     EXCEPTION
         WHEN exclusion_violation THEN
-            RAISE NOTICE 'T-11 PASS: second open-ended membership rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'ex_memberships_no_overlap' THEN
+                RAISE EXCEPTION 'T-11 FAIL: expected ex_memberships_no_overlap but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-11 PASS: second open-ended membership rejected (ex_memberships_no_overlap)';
     END;
 END $$;
 
@@ -117,6 +128,7 @@ DO $$
 DECLARE
     test_status_id BIGINT;
     test_store_id INTEGER;
+    v_constraint TEXT;
 BEGIN
     SELECT store_status_history_id, store_id
     INTO test_status_id, test_store_id
@@ -141,7 +153,11 @@ BEGIN
         RAISE EXCEPTION 'T-12 FAIL: duplicate status ID accepted';
     EXCEPTION
         WHEN unique_violation THEN
-            RAISE NOTICE 'T-12 PASS: duplicate status ID rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'pk_store_status_history' THEN
+                RAISE EXCEPTION 'T-12 FAIL: expected pk_store_status_history but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-12 PASS: duplicate status ID rejected (pk_store_status_history)';
     END;
 END $$;
 
@@ -151,6 +167,8 @@ END $$;
 -- =====================================================
 
 DO $$
+DECLARE
+    v_constraint TEXT;
 BEGIN
     BEGIN
         INSERT INTO public.store_status_history
@@ -163,7 +181,11 @@ BEGIN
         RAISE EXCEPTION 'T-13 FAIL: missing store accepted';
     EXCEPTION
         WHEN foreign_key_violation THEN
-            RAISE NOTICE 'T-13 PASS: missing store rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'fk_status_history_store' THEN
+                RAISE EXCEPTION 'T-13 FAIL: expected fk_status_history_store but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-13 PASS: missing store rejected (fk_status_history_store)';
     END;
 END $$;
 
@@ -196,6 +218,7 @@ WHERE store_code = 'TEST_B2_B';
 DO $$
 DECLARE
     invalid_end DATE;
+    v_constraint TEXT;
 BEGIN
     FOREACH invalid_end IN ARRAY ARRAY[
         DATE '2024-06-01',
@@ -215,7 +238,11 @@ BEGIN
             RAISE EXCEPTION 'T-14 FAIL: invalid date range accepted';
         EXCEPTION
             WHEN check_violation THEN
-                RAISE NOTICE 'T-14 PASS: invalid date range rejected';
+                GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+                IF v_constraint IS DISTINCT FROM 'chk_status_history_dates' THEN
+                    RAISE EXCEPTION 'T-14 FAIL: expected chk_status_history_dates but % fired', v_constraint;
+                END IF;
+                RAISE NOTICE 'T-14 PASS: invalid date range rejected (chk_status_history_dates)';
         END;
     END LOOP;
 END $$;
@@ -253,7 +280,11 @@ SELECT store_id, 'FLOOD', 'PARTIAL', 'FLAG_ONLY',
 FROM public.stores
 WHERE store_code = 'TEST_B2_A';
 
+DO $$ BEGIN RAISE NOTICE 'T-15 PASS: different event types / different dates accepted'; END $$;
+
 DO $$
+DECLARE
+    v_constraint TEXT;
 BEGIN
     BEGIN
         INSERT INTO public.store_status_history
@@ -267,7 +298,11 @@ BEGIN
         RAISE EXCEPTION 'T-15 FAIL: duplicate status event accepted';
     EXCEPTION
         WHEN unique_violation THEN
-            RAISE NOTICE 'T-15 PASS: duplicate status event rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'uq_status_history_event' THEN
+                RAISE EXCEPTION 'T-15 FAIL: expected uq_status_history_event but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-15 PASS: duplicate status event rejected (uq_status_history_event)';
     END;
 END $$;
 
@@ -284,6 +319,7 @@ DO $$
 DECLARE
     test_store_id INTEGER;
     invalid_value TEXT;
+    v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
     FROM public.stores WHERE store_code = 'TEST_B2_B';
@@ -321,7 +357,11 @@ BEGIN
         RAISE EXCEPTION 'T-16 FAIL: invalid event_type accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-16 PASS: invalid event_type rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_event_type' THEN
+                RAISE EXCEPTION 'T-16 FAIL: expected chk_status_event_type but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-16 PASS: invalid event_type rejected (chk_status_event_type)';
     END;
 
     -- Invalid scope
@@ -336,22 +376,30 @@ BEGIN
         RAISE EXCEPTION 'T-16 FAIL: invalid scope accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-16 PASS: invalid scope rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_scope' THEN
+                RAISE EXCEPTION 'T-16 FAIL: expected chk_status_scope but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-16 PASS: invalid scope rejected (chk_status_scope)';
     END;
 
     -- Invalid treatment
     BEGIN
         INSERT INTO public.store_status_history
             (store_id, event_type, scope, treatment, source,
-             reported_by, verification_status, start_date)
+             reported_by, verification_status, start_date, end_date)
         VALUES
             (test_store_id, 'FLOOD', 'FULL', 'DELETE',
-             'test', 'tester', 'reported', '2024-09-04');
+             'test', 'tester', 'verified', '2024-09-04', '2024-09-20');
 
         RAISE EXCEPTION 'T-16 FAIL: invalid treatment accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-16 PASS: invalid treatment rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_treatment' THEN
+                RAISE EXCEPTION 'T-16 FAIL: expected chk_status_treatment but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-16 PASS: invalid treatment rejected (chk_status_treatment)';
     END;
 
     -- Invalid verification status
@@ -366,7 +414,11 @@ BEGIN
         RAISE EXCEPTION 'T-16 FAIL: invalid verification status accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-16 PASS: invalid verification status rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_verification' THEN
+                RAISE EXCEPTION 'T-16 FAIL: expected chk_status_verification but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-16 PASS: invalid verification status rejected (chk_status_verification)';
     END;
 END $$;
 
@@ -395,9 +447,14 @@ SELECT store_id, 'RENOVATION', 'PARTIAL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-10-11'
 FROM public.stores WHERE store_code = 'TEST_B2_B';
 
+-- The two INSERTs above are the allowed cases for both T-17 and T-18.
+DO $$ BEGIN RAISE NOTICE 'T-17 PASS: verified EXCLUDE and reported FLAG_ONLY accepted'; END $$;
+DO $$ BEGIN RAISE NOTICE 'T-18 PASS: EXCLUDE with end date and FLAG_ONLY with NULL end date accepted'; END $$;
+
 DO $$
 DECLARE
     test_store_id INTEGER;
+    v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
     FROM public.stores WHERE store_code = 'TEST_B2_B';
@@ -414,7 +471,11 @@ BEGIN
         RAISE EXCEPTION 'T-17 FAIL: unverified EXCLUDE accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-17 PASS: unverified EXCLUDE rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_history_treatment_verified' THEN
+                RAISE EXCEPTION 'T-17 FAIL: expected chk_status_history_treatment_verified but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-17 PASS: unverified EXCLUDE rejected (chk_status_history_treatment_verified)';
     END;
 
     BEGIN
@@ -429,7 +490,11 @@ BEGIN
         RAISE EXCEPTION 'T-17 FAIL: rejected ADJUST accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-17 PASS: rejected ADJUST rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_history_treatment_verified' THEN
+                RAISE EXCEPTION 'T-17 FAIL: expected chk_status_history_treatment_verified but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-17 PASS: rejected ADJUST rejected (chk_status_history_treatment_verified)';
     END;
 END $$;
 
@@ -446,6 +511,7 @@ END $$;
 DO $$
 DECLARE
     test_store_id INTEGER;
+    v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
     FROM public.stores WHERE store_code = 'TEST_B2_B';
@@ -461,7 +527,11 @@ BEGIN
         RAISE EXCEPTION 'T-18 FAIL: open-ended EXCLUDE accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-18 PASS: open-ended EXCLUDE rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_history_open_event' THEN
+                RAISE EXCEPTION 'T-18 FAIL: expected chk_status_history_open_event but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-18 PASS: open-ended EXCLUDE rejected (chk_status_history_open_event)';
     END;
 
     BEGIN
@@ -475,7 +545,11 @@ BEGIN
         RAISE EXCEPTION 'T-18 FAIL: open-ended ADJUST accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-18 PASS: open-ended ADJUST rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_history_open_event' THEN
+                RAISE EXCEPTION 'T-18 FAIL: expected chk_status_history_open_event but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-18 PASS: open-ended ADJUST rejected (chk_status_history_open_event)';
     END;
 END $$;
 
@@ -534,9 +608,12 @@ SELECT store_id, 'CLOSURE', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2025-01-02'
 FROM public.stores WHERE store_code = 'TEST_B2_B';
 
+DO $$ BEGIN RAISE NOTICE 'T-20 PASS: OTHER with notes and CLOSURE without notes accepted'; END $$;
+
 DO $$
 DECLARE
     test_store_id INTEGER;
+    v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
     FROM public.stores WHERE store_code = 'TEST_B2_B';
@@ -552,7 +629,11 @@ BEGIN
         RAISE EXCEPTION 'T-20 FAIL: OTHER with NULL notes accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-20 PASS: OTHER with NULL notes rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_other_notes' THEN
+                RAISE EXCEPTION 'T-20 FAIL: expected chk_status_other_notes but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-20 PASS: OTHER with NULL notes rejected (chk_status_other_notes)';
     END;
 
     BEGIN
@@ -566,7 +647,11 @@ BEGIN
         RAISE EXCEPTION 'T-20 FAIL: OTHER with blank notes accepted';
     EXCEPTION
         WHEN check_violation THEN
-            RAISE NOTICE 'T-20 PASS: OTHER with blank notes rejected';
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_status_other_notes' THEN
+                RAISE EXCEPTION 'T-20 FAIL: expected chk_status_other_notes but % fired', v_constraint;
+            END IF;
+            RAISE NOTICE 'T-20 PASS: OTHER with blank notes rejected (chk_status_other_notes)';
     END;
 END $$;
 
