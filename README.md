@@ -46,6 +46,23 @@ Run `.\rebuild.ps1` from the project root. It asks you to type the
 database name, then the password. It runs `sql\001_*.sql` to `008_*.sql`,
 then every file in `sql\tests\`, and stops at the first failure. Use `-ShowOutput` to show full output.
 
+PostgreSQL runs in Docker for local work, because Windows Smart App
+Control blocks the unsigned `btree_gist.dll` in a Windows PostgreSQL
+install.
+
+One-time setup, with `YOUR_PASSWORD` as a placeholder that you must
+replace with a password of letters and digits only:
+
+    docker run --name stocksense-o -e 'POSTGRES_PASSWORD=YOUR_PASSWORD' -p 127.0.0.1:5433:5432 -v stocksense_o_pgdata:/var/lib/postgresql/data -d postgres:17
+
+Then run:
+
+    .\rebuild.ps1 -Port 5433
+
+Add `-DbHost 127.0.0.1` if you see a `::1` connection error.
+
+Later, use `docker start stocksense-o` and `docker stop stocksense-o`.
+
 ## Conventions
 
 - Date ranges are half-open: `start_date` is included, `end_date` is
