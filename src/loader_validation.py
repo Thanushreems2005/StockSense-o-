@@ -299,13 +299,18 @@ def validate_membership_date_coverage(
             continue
 
         start = _require_date(record.get("start_date"), "membership start_date")
-        end = _require_date(record.get("end_date"), "membership end_date")
+        # Read the end date as optional so NULL can mean open-ended.
+        end = _to_date(record.get("end_date"))
+        # NULL end date means open-ended: it counts as covering up to the run end (half-open ranges).
+        effective_end = run_end if end is None else end
 
-        if end <= start:
+        # Only a supplied end date must be after the start date.
+        if end is not None and end <= start:
             raise ValueError("Membership end date must be after start date.")
 
-        if start < run_end and end > run_start:
-            periods.append((start, end))
+        # Overlap and gap detection use the effective end.
+        if start < run_end and effective_end > run_start:
+            periods.append((start, effective_end))
 
     if not periods:
         raise ValueError(

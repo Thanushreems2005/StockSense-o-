@@ -502,6 +502,115 @@ def test_accepts_adjacent_membership_periods_without_gap():
         run_end_date="2026-05-01",
     ) is True
 
+
+# Proves an open-ended membership starting before the run covers the run.
+def test_accepts_open_ended_membership_covering_run():
+    memberships = [
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-01-01",
+            "end_date": None,
+        }
+    ]
+
+    assert validate_membership_date_coverage(
+        store_id=101,
+        memberships=memberships,
+        clustering_version="v1",
+        run_start_date="2026-02-01",
+        run_end_date="2026-05-01",
+    ) is True
+
+
+# Proves an open-ended membership starting on the run start covers the run.
+def test_accepts_open_ended_membership_starting_on_run_start():
+    memberships = [
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-02-01",
+            "end_date": None,
+        }
+    ]
+
+    assert validate_membership_date_coverage(
+        store_id=101,
+        memberships=memberships,
+        clustering_version="v1",
+        run_start_date="2026-02-01",
+        run_end_date="2026-05-01",
+    ) is True
+
+
+# Proves a closed period can be followed by an adjacent open-ended period.
+def test_accepts_closed_then_open_ended_adjacent_memberships():
+    memberships = [
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-01-01",
+            "end_date": "2026-03-01",
+        },
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-03-01",
+            "end_date": None,
+        },
+    ]
+
+    assert validate_membership_date_coverage(
+        store_id=101,
+        memberships=memberships,
+        clustering_version="v1",
+        run_start_date="2026-02-01",
+        run_end_date="2026-05-01",
+    ) is True
+
+
+# Proves an open-ended membership starting after the run starts leaves a gap.
+def test_rejects_open_ended_membership_starting_after_run_start():
+    memberships = [
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-03-01",
+            "end_date": None,
+        }
+    ]
+
+    with pytest.raises(ValueError, match="coverage gap"):
+        validate_membership_date_coverage(
+            store_id=101,
+            memberships=memberships,
+            clustering_version="v1",
+            run_start_date="2026-02-01",
+            run_end_date="2026-05-01",
+        )
+
+
+# Proves an open-ended membership starting on the run end does not cover it.
+def test_rejects_open_ended_membership_starting_on_run_end():
+    memberships = [
+        {
+            "store_id": 101,
+            "clustering_version": "v1",
+            "start_date": "2026-05-01",
+            "end_date": None,
+        }
+    ]
+
+    with pytest.raises(ValueError, match="no membership covering"):
+        validate_membership_date_coverage(
+            store_id=101,
+            memberships=memberships,
+            clustering_version="v1",
+            run_start_date="2026-02-01",
+            run_end_date="2026-05-01",
+        )
+
+
 # ---------------------------------------------------------
 # L-09: Overlapping status-history events
 # ---------------------------------------------------------
