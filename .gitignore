@@ -8,6 +8,9 @@ venv/
 # AI-tool runtime files (scripts and telemetry, not part of the project)
 .github/modernize/
 
+# Local project files (design docs, screenshots, notes)
+MY_Files/
+
 # Local environment and secrets
 .env
 *.env
