@@ -20,3 +20,5 @@ MY_Files/
 .idea/
 Thumbs.db
 .DS_Store
+# Generated scenario data (not in git; the generator and seeds are)
+/data/

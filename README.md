@@ -38,7 +38,7 @@ From the project root:
     pip install -r requirements.txt
     python -m pytest -q
 
-Expected: all 153 tests pass.
+Expected: all 158 tests pass.
 
 ## Rebuild the database
 
