@@ -1,4 +1,4 @@
-CREATE TABLE public.skus (
+CREATE TABLE skus (
     sku_id BIGINT GENERATED ALWAYS AS IDENTITY,
     recipe_id INTEGER NOT NULL,
     sku_code TEXT UNIQUE,
@@ -10,7 +10,7 @@ CREATE TABLE public.skus (
 
     CONSTRAINT fk_skus_recipe
         FOREIGN KEY (recipe_id)
-        REFERENCES public.recipes (recipe_id),
+        REFERENCES recipes (recipe_id),
 
     CONSTRAINT chk_skus_colour
         CHECK (LENGTH(TRIM(colour)) > 0),

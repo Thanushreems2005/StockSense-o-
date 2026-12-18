@@ -1,4 +1,4 @@
-CREATE TABLE public.recipes (
+CREATE TABLE recipes (
     recipe_id INTEGER GENERATED ALWAYS AS IDENTITY,
     category_id INTEGER NOT NULL,
     taxonomy_version TEXT NOT NULL,
@@ -11,7 +11,7 @@ CREATE TABLE public.recipes (
 
     CONSTRAINT fk_recipes_category
         FOREIGN KEY (taxonomy_version, category_id)
-        REFERENCES public.categories (taxonomy_version, category_id),
+        REFERENCES categories (taxonomy_version, category_id),
 
     CONSTRAINT uq_recipes_hash_version
         UNIQUE (attribute_hash, taxonomy_version),

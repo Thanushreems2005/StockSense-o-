@@ -1,4 +1,4 @@
-CREATE TABLE public.categories (
+CREATE TABLE categories (
     category_id INTEGER GENERATED ALWAYS AS IDENTITY,
     category_name TEXT NOT NULL,
     parent_category_id INTEGER,
@@ -12,7 +12,7 @@ CREATE TABLE public.categories (
 
     CONSTRAINT fk_categories_parent
         FOREIGN KEY (taxonomy_version, parent_category_id)
-        REFERENCES public.categories (taxonomy_version, category_id),
+        REFERENCES categories (taxonomy_version, category_id),
 
     CONSTRAINT chk_categories_name
         CHECK (LENGTH(TRIM(category_name)) > 0),

@@ -5,7 +5,7 @@ DO $$
 DECLARE
     v_store_id INTEGER;
 BEGIN
-    INSERT INTO public.stores (
+    INSERT INTO stores (
         store_name, opened_on, city
     )
     VALUES (
@@ -14,7 +14,7 @@ BEGIN
     RETURNING store_id INTO v_store_id;
 
     -- NULL must be accepted.
-    INSERT INTO public.store_status_history (
+    INSERT INTO store_status_history (
         store_id, event_type, scope, affected_share,
         treatment, source, reported_by, verification_status,
         start_date
@@ -28,7 +28,7 @@ BEGIN
     RAISE NOTICE 'T-19 PASS: NULL accepted';
 
     -- Valid values must be accepted.
-    INSERT INTO public.store_status_history (
+    INSERT INTO store_status_history (
         store_id, event_type, scope, affected_share,
         treatment, source, reported_by, verification_status,
         start_date
@@ -45,7 +45,7 @@ BEGIN
 
     -- Zero must be rejected.
     BEGIN
-        INSERT INTO public.store_status_history (
+        INSERT INTO store_status_history (
             store_id, event_type, scope, affected_share,
             treatment, source, reported_by, verification_status,
             start_date
@@ -63,7 +63,7 @@ BEGIN
 
     -- Negative value must be rejected.
     BEGIN
-        INSERT INTO public.store_status_history (
+        INSERT INTO store_status_history (
             store_id, event_type, scope, affected_share,
             treatment, source, reported_by, verification_status,
             start_date
@@ -81,7 +81,7 @@ BEGIN
 
     -- Value above 1 must be rejected.
     BEGIN
-        INSERT INTO public.store_status_history (
+        INSERT INTO store_status_history (
             store_id, event_type, scope, affected_share,
             treatment, source, reported_by, verification_status,
             start_date

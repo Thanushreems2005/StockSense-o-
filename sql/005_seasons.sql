@@ -2,7 +2,7 @@
 -- StockSense O
 -- Stage 1: Create seasons table
 
-CREATE TABLE public.seasons (
+CREATE TABLE seasons (
 
     season_id INTEGER GENERATED ALWAYS AS IDENTITY,
 
@@ -22,7 +22,7 @@ CREATE TABLE public.seasons (
 
     CONSTRAINT fk_seasons_comparable
         FOREIGN KEY (comparable_season_id)
-        REFERENCES public.seasons (season_id),
+        REFERENCES seasons (season_id),
 
     CONSTRAINT chk_seasons_name
         CHECK (LENGTH(TRIM(season_name)) > 0),

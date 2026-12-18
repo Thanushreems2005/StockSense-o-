@@ -42,9 +42,33 @@ Expected: all 153 tests pass.
 
 ## Rebuild the database
 
-Run `.\rebuild.ps1` from the project root. It asks you to type the
-database name, then the password. It runs `sql\001_*.sql` to `008_*.sql`,
-then every file in `sql\tests\`, and stops at the first failure. Use `-ShowOutput` to show full output.
+`sql\bootstrap.sql` is run once per database. It installs `btree_gist`
+in `public` and creates the shared `results` schema, so dropping a
+scenario schema never removes them.
+
+Each scenario uses its own PostgreSQL schema (default `s01`). The
+numbered `sql\001_*.sql` to `008_*.sql` files and every file in
+`sql\tests\` are schema-neutral: they run with `search_path` set to the
+scenario schema. Use a new schema name for each scenario (`s01`, `s02`,
+...).
+
+Run `.\rebuild.ps1` from the project root. A full rebuild asks you to
+type the database name, then the password. It drops and recreates the
+database, runs `sql\bootstrap.sql`, creates the scenario schema, runs
+`sql\001_*.sql` to `008_*.sql` in it, then runs all tests in
+`sql\tests\`. It stops at the first failure. Use `-ShowOutput` to show
+full output.
+
+    .\rebuild.ps1 -Port 5433
+    .\rebuild.ps1 -Port 5433 -SchemaOnly -Schema s02
+    .\rebuild.ps1 -Port 5433 -CheckIsolation
+
+`-SchemaOnly` adds one more scenario schema without dropping or
+recreating the database and without running `sql\bootstrap.sql`. It
+still asks for the password, and refuses if the schema already exists.
+`-CheckIsolation` builds throwaway schemas `iso_check_a` and
+`iso_check_b`, drops `iso_check_a`, and verifies that `btree_gist` and
+`iso_check_b` still work, then drops `iso_check_b`.
 
 PostgreSQL runs in Docker for local work, because Windows Smart App
 Control blocks the unsigned `btree_gist.dll` in a Windows PostgreSQL
@@ -54,10 +78,6 @@ One-time setup, with `YOUR_PASSWORD` as a placeholder that you must
 replace with a password of letters and digits only:
 
     docker run --name stocksense-o -e 'POSTGRES_PASSWORD=YOUR_PASSWORD' -p 127.0.0.1:5433:5432 -v stocksense_o_pgdata:/var/lib/postgresql/data -d postgres:17
-
-Then run:
-
-    .\rebuild.ps1 -Port 5433
 
 Add `-DbHost 127.0.0.1` if you see a `::1` connection error.
 

@@ -1,7 +1,7 @@
 -- StockSense O
 -- Stage 1: Create store_clusters table
 
-CREATE TABLE public.store_clusters (
+CREATE TABLE store_clusters (
 
     clustering_version TEXT NOT NULL,
 

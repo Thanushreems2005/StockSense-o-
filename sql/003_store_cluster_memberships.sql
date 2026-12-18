@@ -2,10 +2,9 @@
 -- StockSense O
 -- Stage 1: Create store_cluster_memberships table
 
--- Required for the GiST exclusion constraint
-CREATE EXTENSION IF NOT EXISTS btree_gist;
+-- btree_gist is installed once by sql/bootstrap.sql
 
-CREATE TABLE public.store_cluster_memberships (
+CREATE TABLE store_cluster_memberships (
 
     membership_id BIGINT GENERATED ALWAYS AS IDENTITY,
 
@@ -24,11 +23,11 @@ CREATE TABLE public.store_cluster_memberships (
 
     CONSTRAINT fk_memberships_store
         FOREIGN KEY (store_id)
-        REFERENCES public.stores (store_id),
+        REFERENCES stores (store_id),
 
     CONSTRAINT fk_memberships_cluster
         FOREIGN KEY (clustering_version, cluster_id)
-        REFERENCES public.store_clusters (clustering_version, cluster_id),
+        REFERENCES store_clusters (clustering_version, cluster_id),
 
     CONSTRAINT chk_memberships_dates
         CHECK (

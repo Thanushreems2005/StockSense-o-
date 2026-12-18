@@ -14,19 +14,19 @@ DECLARE
     v_category_v1 INTEGER;
     v_category_v2 INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T31_CATEGORY_V1', NULL, 'test_t31_v1')
     RETURNING category_id INTO v_category_v1;
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T31_CATEGORY_V2', NULL, 'test_t31_v2')
     RETURNING category_id INTO v_category_v2;
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_v1, 'test_t31_v1',
@@ -34,7 +34,7 @@ BEGIN
 
     RAISE NOTICE 'T-31 CHECK: first recipe hash accepted';
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_v2, 'test_t31_v2',
@@ -43,7 +43,7 @@ BEGIN
     RAISE NOTICE 'T-31 PASS: same hash across different taxonomy versions accepted';
 
     BEGIN
-        INSERT INTO public.recipes
+        INSERT INTO recipes
             (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
         VALUES
             (v_category_v1, 'test_t31_v1',
@@ -74,14 +74,14 @@ DO $$
 DECLARE
     v_category_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T33_CATEGORY', NULL, 'test_t33_v1')
     RETURNING category_id INTO v_category_id;
 
     -- Valid lowercase hexadecimal hash.
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_id, 'test_t33_v1',
@@ -91,7 +91,7 @@ BEGIN
 
     -- Uppercase hash must be rejected.
     BEGIN
-        INSERT INTO public.recipes
+        INSERT INTO recipes
             (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
         VALUES
             (v_category_id, 'test_t33_v1',
@@ -106,7 +106,7 @@ BEGIN
 
     -- 63-character hash must be rejected.
     BEGIN
-        INSERT INTO public.recipes
+        INSERT INTO recipes
             (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
         VALUES
             (v_category_id, 'test_t33_v1',
@@ -121,7 +121,7 @@ BEGIN
 
     -- Non-hexadecimal hash must be rejected.
     BEGIN
-        INSERT INTO public.recipes
+        INSERT INTO recipes
             (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
         VALUES
             (v_category_id, 'test_t33_v1',
@@ -144,20 +144,20 @@ DECLARE
     v_recipe_id INTEGER;
     v_sku_id BIGINT;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T34_CATEGORY', NULL, 'test_t34_v1')
     RETURNING category_id INTO v_category_id;
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_id, 'test_t34_v1',
          '{"fit":"regular"}', repeat('d', 64), 1)
     RETURNING recipe_id INTO v_recipe_id;
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, 'TEST_T34_SKU', 'navy', 'M')
@@ -167,7 +167,7 @@ BEGIN
 
     -- Duplicate SKU primary key.
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (sku_id, recipe_id, sku_code, colour, size)
         OVERRIDING SYSTEM VALUE
         VALUES
@@ -182,7 +182,7 @@ BEGIN
 
     -- Nonexistent recipe reference.
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (recipe_id, sku_code, colour, size)
         VALUES
             (v_recipe_id + 1000000, 'TEST_T34_BAD_FK', 'black', 'L');
@@ -203,20 +203,20 @@ DECLARE
     v_category_id INTEGER;
     v_recipe_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T35_CATEGORY', NULL, 'test_t35_v1')
     RETURNING category_id INTO v_category_id;
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_id, 'test_t35_v1',
          '{"fit":"regular"}', repeat('e', 64), 1)
     RETURNING recipe_id INTO v_recipe_id;
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, 'TEST_T35_SKU_A', 'navy', 'M');
@@ -224,7 +224,7 @@ BEGIN
     RAISE NOTICE 'T-35 CHECK: first recipe-colour-size combination accepted';
 
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (recipe_id, sku_code, colour, size)
         VALUES
             (v_recipe_id, 'TEST_T35_SKU_B', 'navy', 'M');
@@ -245,38 +245,38 @@ DECLARE
     v_category_id INTEGER;
     v_recipe_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T36_CATEGORY', NULL, 'test_t36_v1')
     RETURNING category_id INTO v_category_id;
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_id, 'test_t36_v1',
          '{"fit":"regular"}', repeat('f', 64), 1)
     RETURNING recipe_id INTO v_recipe_id;
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, NULL, 'black', 'S');
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, NULL, 'black', 'M');
 
     RAISE NOTICE 'T-36 PASS: multiple NULL SKU codes accepted';
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, 'TEST_T36_UNIQUE_CODE', 'blue', 'S');
 
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (recipe_id, sku_code, colour, size)
         VALUES
             (v_recipe_id, 'TEST_T36_UNIQUE_CODE', 'blue', 'M');
@@ -297,21 +297,21 @@ DECLARE
     v_category_id INTEGER;
     v_recipe_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T37_CATEGORY', NULL, 'test_t37_v1')
     RETURNING category_id INTO v_category_id;
 
     -- Use a valid hexadecimal hash.
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes, attribute_hash, hash_version)
     VALUES
         (v_category_id, 'test_t37_v1',
          '{"fit":"regular"}', repeat('b', 64), 1)
     RETURNING recipe_id INTO v_recipe_id;
 
-    INSERT INTO public.skus
+    INSERT INTO skus
         (recipe_id, sku_code, colour, size)
     VALUES
         (v_recipe_id, 'TEST_T37_VALID', 'navy', 'M');
@@ -320,7 +320,7 @@ BEGIN
 
     -- Blank colour must be rejected.
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (recipe_id, sku_code, colour, size)
         VALUES
             (v_recipe_id, 'TEST_T37_BLANK_COLOUR', '   ', 'L');
@@ -334,7 +334,7 @@ BEGIN
 
     -- Blank size must be rejected.
     BEGIN
-        INSERT INTO public.skus
+        INSERT INTO skus
             (recipe_id, sku_code, colour, size)
         VALUES
             (v_recipe_id, 'TEST_T37_BLANK_SIZE', 'black', '   ');

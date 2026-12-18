@@ -2,7 +2,7 @@
 -- StockSense O
 -- Stage 1: Create stores table
 
-CREATE TABLE public.stores (
+CREATE TABLE stores (
 
     store_id INTEGER GENERATED ALWAYS AS IDENTITY,
 

@@ -14,13 +14,13 @@ DO $$
 DECLARE
     v_season_id INTEGER;
 BEGIN
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T21_A', '2090-01-01', '2090-06-01')
     RETURNING season_id INTO v_season_id;
 
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T21_B', '2090-06-01', '2090-12-01');
@@ -28,7 +28,7 @@ BEGIN
     RAISE NOTICE 'T-21 PASS: distinct season names accepted';
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('TEST_T21_A', '2091-01-01', '2091-06-01');
@@ -40,7 +40,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('   ', '2091-06-01', '2091-12-01');
@@ -52,7 +52,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_id, season_name, start_date, end_date)
         OVERRIDING SYSTEM VALUE
         VALUES
@@ -73,7 +73,7 @@ END $$;
 
 DO $$
 BEGIN
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T22_VALID', '2092-01-01', '2092-06-01');
@@ -81,7 +81,7 @@ BEGIN
     RAISE NOTICE 'T-22 PASS: valid season date range accepted';
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('TEST_T22_EQUAL', '2092-06-01', '2092-06-01');
@@ -93,7 +93,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('TEST_T22_REVERSED', '2092-12-01', '2092-07-01');
@@ -105,7 +105,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('TEST_T22_NULL_END', '2093-01-01', NULL);
@@ -128,13 +128,13 @@ DECLARE
     v_season_a INTEGER;
     v_season_b INTEGER;
 BEGIN
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T23_A', '2093-01-01', '2093-06-01')
     RETURNING season_id INTO v_season_a;
 
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date, comparable_season_id)
     VALUES
         ('TEST_T23_B', '2093-06-01', '2093-12-01', v_season_a)
@@ -143,7 +143,7 @@ BEGIN
     RAISE NOTICE 'T-23 PASS: valid comparable season accepted';
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date, comparable_season_id)
         VALUES
             ('TEST_T23_SELF', '2094-01-01', '2094-06-01',
@@ -156,7 +156,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date, comparable_season_id)
         VALUES
             ('TEST_T23_SELF_REF', '2094-06-01', '2094-12-01',
@@ -171,7 +171,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_id, season_name, start_date, end_date,
              comparable_season_id)
         OVERRIDING SYSTEM VALUE
@@ -195,12 +195,12 @@ END $$;
 
 DO $$
 BEGIN
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T24_A', '2096-01-01', '2096-06-01');
 
-    INSERT INTO public.seasons
+    INSERT INTO seasons
         (season_name, start_date, end_date)
     VALUES
         ('TEST_T24_B', '2096-06-01', '2096-12-01');
@@ -208,7 +208,7 @@ BEGIN
     RAISE NOTICE 'T-24 PASS: adjacent season ranges accepted';
 
     BEGIN
-        INSERT INTO public.seasons
+        INSERT INTO seasons
             (season_name, start_date, end_date)
         VALUES
             ('TEST_T24_OVERLAP', '2096-05-01', '2096-08-01');
@@ -229,13 +229,13 @@ DO $$
 DECLARE
     v_category_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T25_A', NULL, 'test_t25_v1')
     RETURNING category_id INTO v_category_id;
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T25_B', NULL, 'test_t25_v1');
@@ -243,7 +243,7 @@ BEGIN
     RAISE NOTICE 'T-25 PASS: distinct category IDs accepted';
 
     BEGIN
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_id, category_name, parent_category_id,
              taxonomy_version)
         OVERRIDING SYSTEM VALUE
@@ -267,13 +267,13 @@ DO $$
 DECLARE
     v_parent_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T26_PARENT', NULL, 'test_t26_v1')
     RETURNING category_id INTO v_parent_id;
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T26_CHILD', v_parent_id, 'test_t26_v1');
@@ -281,7 +281,7 @@ BEGIN
     RAISE NOTICE 'T-26 PASS: parent in same taxonomy version accepted';
 
     BEGIN
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_name, parent_category_id, taxonomy_version)
         VALUES
             ('TEST_T26_WRONG_VERSION', v_parent_id, 'test_t26_v2');
@@ -304,11 +304,11 @@ DECLARE
 BEGIN
     v_category_id :=
         nextval(pg_get_serial_sequence(
-            'public.categories', 'category_id'
+            'categories', 'category_id'
         ));
 
     BEGIN
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_id, category_name, parent_category_id,
              taxonomy_version)
         OVERRIDING SYSTEM VALUE
@@ -333,29 +333,29 @@ DECLARE
     v_parent_a INTEGER;
     v_parent_b INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T28_PARENT_A', NULL, 'test_t28_v1')
     RETURNING category_id INTO v_parent_a;
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T28_PARENT_B', NULL, 'test_t28_v1')
     RETURNING category_id INTO v_parent_b;
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T28_SHARED', v_parent_a, 'test_t28_v1');
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T28_SHARED', v_parent_b, 'test_t28_v1');
 
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T28_SHARED', NULL, 'test_t28_v2');
@@ -363,12 +363,12 @@ BEGIN
     RAISE NOTICE 'T-28 PASS: same name under different parents and versions accepted';
 
     BEGIN
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_name, parent_category_id, taxonomy_version)
         VALUES
             ('TEST_T28_TOP_DUPLICATE', NULL, 'test_t28_v1');
 
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_name, parent_category_id, taxonomy_version)
         VALUES
             ('TEST_T28_TOP_DUPLICATE', NULL, 'test_t28_v1');
@@ -387,7 +387,7 @@ END $$;
 
 DO $$
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T29_VALID', NULL, 'test_t29_v1');
@@ -395,7 +395,7 @@ BEGIN
     RAISE NOTICE 'T-29 PASS: valid category name accepted';
 
     BEGIN
-        INSERT INTO public.categories
+        INSERT INTO categories
             (category_name, parent_category_id, taxonomy_version)
         VALUES
             ('   ', NULL, 'test_t29_v1');
@@ -417,13 +417,13 @@ DO $$
 DECLARE
     v_category_id INTEGER;
 BEGIN
-    INSERT INTO public.categories
+    INSERT INTO categories
         (category_name, parent_category_id, taxonomy_version)
     VALUES
         ('TEST_T30_CATEGORY', NULL, 'test_t30_v1')
     RETURNING category_id INTO v_category_id;
 
-    INSERT INTO public.recipes
+    INSERT INTO recipes
         (category_id, taxonomy_version, attributes,
          attribute_hash, hash_version)
     VALUES
@@ -434,7 +434,7 @@ BEGIN
     RAISE NOTICE 'T-30 PASS: recipe with matching category version accepted';
 
     BEGIN
-        INSERT INTO public.recipes
+        INSERT INTO recipes
             (category_id, taxonomy_version, attributes,
              attribute_hash, hash_version)
         VALUES

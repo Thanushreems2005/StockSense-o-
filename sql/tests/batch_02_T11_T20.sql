@@ -12,13 +12,13 @@ BEGIN;
 -- TEST DATA SETUP
 -- =====================================================
 
-INSERT INTO public.stores
+INSERT INTO stores
     (store_code, store_name, opened_on, city)
 VALUES
     ('TEST_B2_A', 'Batch 2 Store A', '2024-01-01', 'Mysuru'),
     ('TEST_B2_B', 'Batch 2 Store B', '2024-01-01', 'Bengaluru');
 
-INSERT INTO public.store_clusters
+INSERT INTO store_clusters
     (clustering_version, cluster_id, cluster_name,
      definition_ref, definition_hash)
 VALUES
@@ -40,20 +40,20 @@ VALUES
 -- A second open-ended interval for same store/version.
 -- =====================================================
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_b2_v1', 1, '2024-01-01', '2024-02-01'
-FROM public.stores WHERE store_code = 'TEST_B2_A';
+FROM stores WHERE store_code = 'TEST_B2_A';
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_b2_v1', 1, '2024-02-01', '2024-03-01'
-FROM public.stores WHERE store_code = 'TEST_B2_A';
+FROM stores WHERE store_code = 'TEST_B2_A';
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_b2_v2', 1, '2024-01-15', '2024-02-15'
-FROM public.stores WHERE store_code = 'TEST_B2_A';
+FROM stores WHERE store_code = 'TEST_B2_A';
 
 DO $$ BEGIN RAISE NOTICE 'T-11 PASS: adjacent ranges and cross-version overlap accepted'; END $$;
 
@@ -63,11 +63,11 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
-    FROM public.stores
+    FROM stores
     WHERE store_code = 'TEST_B2_A';
 
     BEGIN
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (store_id, clustering_version, cluster_id,
              start_date, end_date)
         VALUES
@@ -85,14 +85,14 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (store_id, clustering_version, cluster_id,
              start_date, end_date)
         VALUES
             (test_store_id, 'test_b2_v1', 1,
              '2024-03-01', NULL);
 
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (store_id, clustering_version, cluster_id,
              start_date, end_date)
         VALUES
@@ -116,12 +116,12 @@ END $$;
 -- Must reject duplicate status history ID.
 -- =====================================================
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'RENOVATION', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-01-10'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_A';
 
 DO $$
@@ -132,15 +132,15 @@ DECLARE
 BEGIN
     SELECT store_status_history_id, store_id
     INTO test_status_id, test_store_id
-    FROM public.store_status_history
+    FROM store_status_history
     WHERE store_id = (
-        SELECT store_id FROM public.stores
+        SELECT store_id FROM stores
         WHERE store_code = 'TEST_B2_A'
     )
     AND event_type = 'RENOVATION';
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_status_history_id, store_id, event_type, scope,
              treatment, source, reported_by, verification_status,
              start_date)
@@ -171,7 +171,7 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         VALUES
@@ -197,22 +197,22 @@ END $$;
 -- Invalid: equal or earlier end_date.
 -- =====================================================
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date, end_date)
 SELECT store_id, 'FLOOD', 'PARTIAL', 'FLAG_ONLY',
        'test', 'tester', 'reported',
        '2024-03-01', '2024-04-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_A';
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date, end_date)
 SELECT store_id, 'CLOSURE', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported',
        '2024-05-01', NULL
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_B';
 
 DO $$
@@ -226,13 +226,13 @@ BEGIN
     ]
     LOOP
         BEGIN
-            INSERT INTO public.store_status_history
+            INSERT INTO store_status_history
                 (store_id, event_type, scope, treatment, source,
                  reported_by, verification_status, start_date, end_date)
             SELECT store_id, 'RENOVATION', 'FULL', 'FLAG_ONLY',
                    'test', 'tester', 'reported',
                    '2024-06-01', invalid_end
-            FROM public.stores
+            FROM stores
             WHERE store_code = 'TEST_B2_B';
 
             RAISE EXCEPTION 'T-14 FAIL: invalid date range accepted';
@@ -256,28 +256,28 @@ END $$;
 -- Same store, event type and start date: rejected.
 -- =====================================================
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'FLOOD', 'PARTIAL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-07-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_A';
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'RENOVATION', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-07-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_A';
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'FLOOD', 'PARTIAL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-08-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B2_A';
 
 DO $$ BEGIN RAISE NOTICE 'T-15 PASS: different event types / different dates accepted'; END $$;
@@ -287,12 +287,12 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         SELECT store_id, 'FLOOD', 'PARTIAL', 'FLAG_ONLY',
                'test', 'tester', 'reported', '2024-07-01'
-        FROM public.stores
+        FROM stores
         WHERE store_code = 'TEST_B2_A';
 
         RAISE EXCEPTION 'T-15 FAIL: duplicate status event accepted';
@@ -322,7 +322,7 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
-    FROM public.stores WHERE store_code = 'TEST_B2_B';
+    FROM stores WHERE store_code = 'TEST_B2_B';
 
     -- Valid event types
     FOREACH invalid_value IN ARRAY ARRAY[
@@ -330,7 +330,7 @@ BEGIN
     ]
     LOOP
         BEGIN
-            INSERT INTO public.store_status_history
+            INSERT INTO store_status_history
                 (store_id, event_type, scope, treatment, source,
                  reported_by, verification_status, start_date, notes)
             VALUES
@@ -347,7 +347,7 @@ BEGIN
 
     -- Invalid event type
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, notes)
         VALUES
@@ -366,7 +366,7 @@ BEGIN
 
     -- Invalid scope
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         VALUES
@@ -385,7 +385,7 @@ BEGIN
 
     -- Invalid treatment
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, end_date)
         VALUES
@@ -404,7 +404,7 @@ BEGIN
 
     -- Invalid verification status
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         VALUES
@@ -432,20 +432,20 @@ END $$;
 -- ADJUST + rejected: rejected.
 -- =====================================================
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date, end_date)
 SELECT store_id, 'FLOOD', 'FULL', 'EXCLUDE',
        'test', 'tester', 'verified',
        '2024-10-01', '2024-10-10'
-FROM public.stores WHERE store_code = 'TEST_B2_B';
+FROM stores WHERE store_code = 'TEST_B2_B';
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'RENOVATION', 'PARTIAL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2024-10-11'
-FROM public.stores WHERE store_code = 'TEST_B2_B';
+FROM stores WHERE store_code = 'TEST_B2_B';
 
 -- The two INSERTs above are the allowed cases for both T-17 and T-18.
 DO $$ BEGIN RAISE NOTICE 'T-17 PASS: verified EXCLUDE and reported FLAG_ONLY accepted'; END $$;
@@ -457,10 +457,10 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
-    FROM public.stores WHERE store_code = 'TEST_B2_B';
+    FROM stores WHERE store_code = 'TEST_B2_B';
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, end_date)
         VALUES
@@ -479,7 +479,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, end_date)
         VALUES
@@ -514,10 +514,10 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
-    FROM public.stores WHERE store_code = 'TEST_B2_B';
+    FROM stores WHERE store_code = 'TEST_B2_B';
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         VALUES
@@ -535,7 +535,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date)
         VALUES
@@ -566,14 +566,14 @@ DECLARE
 BEGIN
     SELECT store_id
     INTO test_store_id
-    FROM public.stores
+    FROM stores
     WHERE store_code = 'TEST_B2_B';
 
     IF test_store_id IS NULL THEN
         RAISE EXCEPTION 'T-19 FAILED: test store not found';
     END IF;
 
-    INSERT INTO public.store_status_history
+    INSERT INTO store_status_history
         (store_id, event_type, scope, affected_share,
          treatment, source, reported_by,
          verification_status, start_date)
@@ -593,20 +593,20 @@ END $$;
 -- OTHER with NULL or blank notes: rejected.
 -- =====================================================
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date, notes)
 SELECT store_id, 'OTHER', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported',
        '2025-01-01', 'Other event description'
-FROM public.stores WHERE store_code = 'TEST_B2_B';
+FROM stores WHERE store_code = 'TEST_B2_B';
 
-INSERT INTO public.store_status_history
+INSERT INTO store_status_history
     (store_id, event_type, scope, treatment, source,
      reported_by, verification_status, start_date)
 SELECT store_id, 'CLOSURE', 'FULL', 'FLAG_ONLY',
        'test', 'tester', 'reported', '2025-01-02'
-FROM public.stores WHERE store_code = 'TEST_B2_B';
+FROM stores WHERE store_code = 'TEST_B2_B';
 
 DO $$ BEGIN RAISE NOTICE 'T-20 PASS: OTHER with notes and CLOSURE without notes accepted'; END $$;
 
@@ -616,10 +616,10 @@ DECLARE
     v_constraint TEXT;
 BEGIN
     SELECT store_id INTO test_store_id
-    FROM public.stores WHERE store_code = 'TEST_B2_B';
+    FROM stores WHERE store_code = 'TEST_B2_B';
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, notes)
         VALUES
@@ -637,7 +637,7 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO public.store_status_history
+        INSERT INTO store_status_history
             (store_id, event_type, scope, treatment, source,
              reported_by, verification_status, start_date, notes)
         VALUES

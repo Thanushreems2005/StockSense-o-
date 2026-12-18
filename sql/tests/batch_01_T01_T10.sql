@@ -8,13 +8,13 @@ BEGIN;
 
 -- TEST DATA SETUP
 
-INSERT INTO public.stores
+INSERT INTO stores
     (store_code, store_name, opened_on, city)
 VALUES
     ('TEST_B1_A', 'Test Store A', '2024-01-01', 'Mysuru'),
     ('TEST_B1_B', 'Test Store B', '2024-01-01', 'Bengaluru');
 
-INSERT INTO public.store_clusters
+INSERT INTO store_clusters
     (clustering_version, cluster_id, cluster_name,
      definition_ref, definition_hash)
 VALUES
@@ -30,11 +30,11 @@ DECLARE
     test_id INTEGER;
 BEGIN
     SELECT store_id INTO test_id
-    FROM public.stores
+    FROM stores
     WHERE store_code = 'TEST_B1_A';
 
     BEGIN
-        INSERT INTO public.stores
+        INSERT INTO stores
             (store_id, store_code, store_name, opened_on, city)
         OVERRIDING SYSTEM VALUE
         VALUES
@@ -51,7 +51,7 @@ END $$;
 
 -- T-02: Duplicate store_code rejected; NULL allowed
 
-INSERT INTO public.stores
+INSERT INTO stores
     (store_code, store_name, opened_on, city)
 VALUES
     (NULL, 'Null Code A', '2024-01-01', 'Mysuru'),
@@ -60,7 +60,7 @@ VALUES
 DO $$
 BEGIN
     BEGIN
-        INSERT INTO public.stores
+        INSERT INTO stores
             (store_code, store_name, opened_on, city)
         VALUES
             ('TEST_B1_A', 'Duplicate Code', '2024-01-01', 'Mysuru');
@@ -82,7 +82,7 @@ BEGIN
     FOREACH invalid_name IN ARRAY ARRAY['', ' ']
     LOOP
         BEGIN
-            INSERT INTO public.stores
+            INSERT INTO stores
                 (store_name, opened_on, city)
             VALUES
                 (invalid_name, '2024-01-01', 'Mysuru');
@@ -105,7 +105,7 @@ BEGIN
     FOREACH invalid_city IN ARRAY ARRAY[''::TEXT, NULL::TEXT]
     LOOP
         BEGIN
-            INSERT INTO public.stores
+            INSERT INTO stores
                 (store_name, opened_on, city)
             VALUES
                 ('Test City', '2024-01-01', invalid_city);
@@ -121,7 +121,7 @@ END $$;
 
 -- T-05: closed_on cannot be earlier than opened_on
 
-INSERT INTO public.stores
+INSERT INTO stores
     (store_code, store_name, opened_on, closed_on, city)
 VALUES
     ('TEST_B1_C', 'Same Day Store',
@@ -132,7 +132,7 @@ VALUES
 DO $$
 BEGIN
     BEGIN
-        INSERT INTO public.stores
+        INSERT INTO stores
             (store_name, opened_on, closed_on, city)
         VALUES
             ('Invalid Date Store',
@@ -151,7 +151,7 @@ END $$;
 DO $$
 BEGIN
     BEGIN
-        INSERT INTO public.store_clusters
+        INSERT INTO store_clusters
             (clustering_version, cluster_id,
              definition_ref, definition_hash)
         VALUES
@@ -168,16 +168,16 @@ END $$;
 -- T-07: Membership primary key
 -- Same store can belong to different clustering versions.
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_v1', 1, '2024-01-01', '2024-06-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B1_A';
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_v2', 1, '2024-01-01', '2024-06-01'
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B1_A';
 
 DO $$
@@ -187,15 +187,15 @@ DECLARE
 BEGIN
     SELECT membership_id, store_id
     INTO test_membership_id, test_store_id
-    FROM public.store_cluster_memberships
+    FROM store_cluster_memberships
     WHERE store_id = (
-        SELECT store_id FROM public.stores
+        SELECT store_id FROM stores
         WHERE store_code = 'TEST_B1_A'
     )
     AND clustering_version = 'test_v1';
 
     BEGIN
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (membership_id, store_id, clustering_version,
              cluster_id, start_date)
         OVERRIDING SYSTEM VALUE
@@ -216,7 +216,7 @@ END $$;
 DO $$
 BEGIN
     BEGIN
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (store_id, clustering_version, cluster_id, start_date)
         VALUES
             (-999999, 'test_v1', 1, '2024-07-01');
@@ -234,10 +234,10 @@ END $$;
 DO $$
 BEGIN
     BEGIN
-        INSERT INTO public.store_cluster_memberships
+        INSERT INTO store_cluster_memberships
             (store_id, clustering_version, cluster_id, start_date)
         SELECT store_id, 'test_v2', 2, '2024-07-01'
-        FROM public.stores
+        FROM stores
         WHERE store_code = 'TEST_B1_B';
 
         RAISE EXCEPTION 'T-09 FAILED';
@@ -250,10 +250,10 @@ END $$;
 
 -- T-10: Membership end_date must be later than start_date
 
-INSERT INTO public.store_cluster_memberships
+INSERT INTO store_cluster_memberships
     (store_id, clustering_version, cluster_id, start_date, end_date)
 SELECT store_id, 'test_v1', 2, '2024-07-01', NULL
-FROM public.stores
+FROM stores
 WHERE store_code = 'TEST_B1_B';
 
 DO $$
@@ -266,12 +266,12 @@ BEGIN
     ]
     LOOP
         BEGIN
-            INSERT INTO public.store_cluster_memberships
+            INSERT INTO store_cluster_memberships
                 (store_id, clustering_version, cluster_id,
                  start_date, end_date)
             SELECT store_id, 'test_v1', 2,
                    '2024-07-01', invalid_end
-            FROM public.stores
+            FROM stores
             WHERE store_code = 'TEST_B1_B';
 
             RAISE EXCEPTION 'T-10 FAILED';

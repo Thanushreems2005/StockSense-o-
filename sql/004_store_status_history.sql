@@ -2,7 +2,7 @@
 -- StockSense O
 -- Stage 1: Create store_status_history table
 
-CREATE TABLE public.store_status_history (
+CREATE TABLE store_status_history (
 
     store_status_history_id BIGINT GENERATED ALWAYS AS IDENTITY,
 
@@ -37,7 +37,7 @@ CREATE TABLE public.store_status_history (
 
     CONSTRAINT fk_status_history_store
         FOREIGN KEY (store_id)
-        REFERENCES public.stores (store_id),
+        REFERENCES stores (store_id),
 
     CONSTRAINT uq_status_history_event
         UNIQUE (store_id, event_type, start_date),
