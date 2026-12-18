@@ -1,6 +1,6 @@
 # StockSense O - Simulator Spec
 
-Status: DRAFT v2. Date: 2026-12-18. Every number below is a provisional placeholder to be calibrated and reviewed; none is a fact. No generator code is written until this spec is approved.
+Status: DRAFT v3. Date: 2026-12-18. Every number below is a provisional placeholder to be calibrated and reviewed; none is a fact. No generator code is written until this spec is approved.
 
 ## 1. Purpose
 
@@ -12,7 +12,8 @@ Generate synthetic worlds in which true demand is known, so we can test whether 
 - 6 categories, 40 recipes, 3 colours x 5 sizes per recipe
 - 13-week season; 6 history seasons plus 1 target season to predict
 - Unit of measure: one garment (provisional; verify against real data)
-- Stage 1 data is loaded into schema s01. Weekly sales are written to files in data\s01\ (not in git). True demand is stored in schema truth; the engine's database role has no access to it. The generator code and the seeds are in git.
+- Stage 1 data is loaded into schema s01. Weekly sales are written to files in data\s01\ (not in git). True demand is stored in schema truth; engine_role has no access to it. The generator code and the seeds are in git.
+- Database roles (names approved): engine_role, generator_role, evaluator_role. Exact privileges are set when the roles are created.
 - Full scale (440 stores) only after S01 works.
 
 ## 3. True demand
@@ -34,6 +35,12 @@ Relative noise: total CV = sqrt(1/lambda + 0.15^2), about 18% at 100 units and a
 
 Why: this separates the 15% level noise (unknowable in advance) from small-number noise, with no extra dispersion parameter. It behaves like a negative binomial.
 
+Price and cost (for evaluation only; provisional):
+- Price per recipe: category base price x lognormal(sigma 0.2), drawn once per recipe. Category base prices are placeholders set in the generator config. Price is constant within a scenario (no markdown).
+- Cost per recipe (optional): price x a ratio drawn uniformly from 0.40 to 0.60 per recipe. Some scenarios omit cost, to test the margin-if-cost-exists path.
+- Revenue = units sold x price. Margin = revenue - units sold x cost (only if cost exists). Dead-stock value = dead-stock units x cost, or x price when cost does not exist.
+- Currency units are abstract.
+
 ## 4. Weekly profile
 
 - Each category has 13 weekly weights that sum to 1: ramp-up, one festival peak, then taper (shapes provisional).
@@ -42,10 +49,10 @@ Why: this separates the 15% level noise (unknowable in advance) from small-numbe
 
 ## 5. Receipts, sales and stockouts
 
-- Season 1 (no earlier season): receipts = true season demand x f, where f is lognormal, median 0.9, sigma 0.25, drawn per row.
+- Season 1 (no earlier season): receipts = true season demand x f, where f is lognormal with sigma 0.25 and median about 1.07, to be calibrated so that about 20% of season-1 rows sell out early. (A median of 0.9 would give about 45% early stockouts.)
 - Seasons 2 to 7: receipts = planner base x planner factor. Planner base = last season's units SOLD (what the planner sees, censored by stockouts). The planner factor is lognormal with median m and sigma p; calibrate m and p until about 20% of store-recipe rows sell out early, and report the achieved rate per scenario and season.
 - Weekly sales = min(weekly demand, stock remaining).
-- Early stockout: at least 95% of receipts sold by the end of week 11 (about 87% of the season). Record the first week stock reaches zero.
+- Early stockout: at least 95% of receipts sold by the end of week 11 (about 85% of the season; the guide's trigger range is 85 to 90%). A row sells out early when receipts <= (cumulative demand weight through week 11) / 0.95 x true demand, about 0.89 for flat weights; calibration uses simulation, not this approximation. Record the first week stock reaches zero.
 - Because weekly demand is weighted, the fraction of the season elapsed differs from the fraction of demand sold. This is deliberate: it tests the method.
 - True demand is never visible to the engine.
 
@@ -74,10 +81,16 @@ Written before any engine run, at the decision gate. Set B mirrors the six types
 3. Baseline "last year x 1.0" score on S01.
 4. Add scenarios one at a time; full scale only after S01 works.
 
-## 10. Open points (owner decides)
+## 10. Decisions and open points
 
-- Weekly sales at store x recipe level, with the colour/size split at season level
-- 13-week season and the weekly weight shapes
-- Planner base = last season's units sold (not received)
-- Season 1 factor: median 0.9
-- Database role names (engine, generator, evaluator) for the truth schema
+Decided (2026-12-18, owner):
+- Weekly sales are stored at store x recipe level; colour and size are split at season level.
+- 13-week season.
+- Planner base = last season's units sold (not received).
+- Season 1 factor: median about 1.07 (to be calibrated; see section 5).
+- Database roles: engine_role, generator_role, evaluator_role.
+
+Open:
+- Weekly weight shapes per category (provisional; set when the generator is written).
+- Does the engine receive the true clusters or derive them? Default for S01: it receives the true clusters; revisit at the decision gate.
+- The tight-budget definition for S08 is decided at the decision gate.
