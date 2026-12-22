@@ -8,7 +8,7 @@ Generate synthetic worlds in which true demand is known, so we can test whether 
 
 ## 2. First world (S01)
 
-- 60 stores in 6 clusters of uneven size (provisional)
+- 60 stores (S01 default; the store count is a configuration option from 1 to 440 or more) in about one cluster per 10 stores, minimum 1, of uneven size (provisional)
 - 6 categories, 40 recipes, 3 colours x 5 sizes per recipe
 - 13-week season; 6 history seasons plus 1 target season to predict
 - Unit of measure: one garment (provisional; verify against real data)
@@ -97,3 +97,5 @@ Open:
 - Does the engine receive the true clusters or derive them? Default for S01: it receives the true clusters; revisit at the decision gate.
 - The tight-budget definition for S08 is decided at the decision gate.
 - Definition of 'last year' for the baseline: last year's units sold (as the planner base) or units received. Suggested: report both, because last year's units sold x 1.0 is weak by construction when the planner adds about 30%.
+- Network size is a parameter (1 to 440+ stores). Size sweep at 1, 5, 20, 60 and 440 stores; results are reported by size. The fallback when clusters are too small (network-wide prior, or the store's own history only) is decided at the decision gate.
+- Assortment: some store-recipe pairs are not carried (provisional: about 30% missing); the engine recommends only for carried pairs. Store tier and capacity are deferred.
