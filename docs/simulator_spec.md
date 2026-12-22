@@ -1,6 +1,6 @@
 # StockSense O - Simulator Spec
 
-Status: DRAFT v3. Date: 2026-12-18. Every number below is a provisional placeholder to be calibrated and reviewed; none is a fact. No generator code is written until this spec is approved.
+Status: DRAFT v3.1. Date: 2026-12-22. Every number below is a provisional placeholder to be calibrated and reviewed; none is a fact. No generator code is written until this spec is approved.
 
 ## 1. Purpose
 
@@ -49,8 +49,9 @@ Price and cost (for evaluation only; provisional):
 
 ## 5. Receipts, sales and stockouts
 
-- Season 1 (no earlier season): receipts = true season demand x f, where f is lognormal with sigma 0.25 and median about 1.07, to be calibrated so that about 20% of season-1 rows sell out early. (A median of 0.9 would give about 45% early stockouts.)
+- Season 1 (no earlier season): receipts = true season demand x f, where f is lognormal with sigma 0.25 and median about 1.19 (calibration check, tools/calibration_check.py: with the provisional weekly weights about 92% of demand falls in the first 11 weeks, so the cut-off on f is about 0.96), calibrated so that about 20% of season-1 rows sell out early. (A median of 0.9 would give about 45% early stockouts.)
 - Seasons 2 to 7: receipts = planner base x planner factor. Planner base = last season's units SOLD (what the planner sees, censored by stockouts). The planner factor is lognormal with median m and sigma p; calibrate m and p until about 20% of store-recipe rows sell out early, and report the achieved rate per scenario and season.
+- Calibration result (provisional, 100 simulated worlds): planner factor median 1.30, sigma 0.15 keeps the early-stockout rate between 19.6% and 20.7% in every season 2-7 (spread across worlds about 2.6 points), with about 24% dead stock and about 76% sell-through. With a median of 1.15 or less the rate climbs every season (about 35% to 45% at 1.15 and 50% to 78% at 1.00, sigma 0.20) because the planner base, last season's units sold, is capped by receipts.
 - Weekly sales = min(weekly demand, stock remaining).
 - Early stockout: at least 95% of receipts sold by the end of week 11 (about 85% of the season; the guide's trigger range is 85 to 90%). A row sells out early when receipts <= (cumulative demand weight through week 11) / 0.95 x true demand, about 0.89 for flat weights; calibration uses simulation, not this approximation. Record the first week stock reaches zero.
 - Because weekly demand is weighted, the fraction of the season elapsed differs from the fraction of demand sold. This is deliberate: it tests the method.
@@ -76,7 +77,7 @@ Written before any engine run, at the decision gate. Set B mirrors the six types
 
 ## 9. Build order
 
-1. Calibration check: can the planner factor reach about 20% early stockouts without drifting over the seasons?
+1. Calibration check (done 2026-12-22; tools/calibration_check.py). Rule: each season's MEAN early-stockout rate stays within 17-23% in seasons 2-7; the spread across worlds is reported (about 2.6 points).
 2. Generator for S01, then load the Stage 1 data into s01.
 3. Baseline "last year x 1.0" score on S01.
 4. Add scenarios one at a time; full scale only after S01 works.
@@ -87,10 +88,12 @@ Decided (2026-12-18, owner):
 - Weekly sales are stored at store x recipe level; colour and size are split at season level.
 - 13-week season.
 - Planner base = last season's units sold (not received).
-- Season 1 factor: median about 1.07 (to be calibrated; see section 5).
+- Season 1 factor: median about 1.19 after calibration (see section 5).
+- Planner factor for S01 (provisional): median 1.30, sigma 0.15.
 - Database roles: engine_role, generator_role, evaluator_role.
 
 Open:
 - Weekly weight shapes per category (provisional; set when the generator is written).
 - Does the engine receive the true clusters or derive them? Default for S01: it receives the true clusters; revisit at the decision gate.
 - The tight-budget definition for S08 is decided at the decision gate.
+- Definition of 'last year' for the baseline: last year's units sold (as the planner base) or units received. Suggested: report both, because last year's units sold x 1.0 is weak by construction when the planner adds about 30%.
